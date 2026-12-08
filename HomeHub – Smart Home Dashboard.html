@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HomeHub – Smart Home Dashboard</title>
+<meta name="claude:search" content="HomeHub is a smart home control dashboard with sign-in, device switches, sliders, a live camera view, scheduled automations and an activity log. It has a clean dark and light interface similar to Home Assistant or Google Home. It also shows the Flask, MQTT and SQLite architecture for a Raspberry Pi.">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--text:#111827;--muted:#6b7280;--line:#e5e7eb;--brand:#4f46e5;--brand2:#7c3aed;--on:#10b981;--danger:#ef4444;--shadow:0 4px 18px rgba(17,24,39,.07);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--card:#151b2e;--text:#e8ecf7;--muted:#98a2b8;--line:#252d45;--shadow:0 4px 18px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1020;--card:#151b2e;--text:#e8ecf7;--muted:#98a2b8;--line:#252d45;--shadow:0 4px 18px rgba(0,0,0,.4);color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+button,input,select{font:inherit;color:inherit}
+.hidden{display:none!important}
+/* Login */
+.login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
+.hero{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:center;gap:18px}
+.hero h1{font-size:40px;margin:0;line-height:1.1}.hero p{opacity:.9;max-width:420px;margin:0}
+.hero ul{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px;opacity:.95}
+.lbox{display:flex;align-items:center;justify-content:center;padding:32px}
+.lcard{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:32px;box-shadow:var(--shadow)}
+.lcard h2{margin:0 0 4px}.sub{color:var(--muted);margin:0 0 20px;font-size:14px}
+label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+.inp{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--bg);outline:none}
+.inp:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(79,70,229,.2)}
+.pw{position:relative}.pw button{position:absolute;right:6px;top:5px;border:0;background:none;cursor:pointer;color:var(--muted);padding:6px 8px}
+.btn{border:0;border-radius:10px;padding:11px 16px;font-weight:600;cursor:pointer;background:var(--brand);color:#fff}
+.btn:hover{filter:brightness(1.1)}.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}.btn.full{width:100%;margin-top:20px}.btn.sm{padding:6px 10px;font-size:13px}
+.err{color:var(--danger);font-size:13px;min-height:20px;margin-top:10px}
+.hint{font-size:12px;color:var(--muted);margin-top:14px;text-align:center}
+/* App */
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:var(--card);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.logo{font-weight:800;font-size:20px;padding:4px 10px 16px;display:flex;gap:8px;align-items:center}
+.logo i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;font-style:normal;font-size:16px}
+.nav{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;border:0;background:none;cursor:pointer;color:var(--muted);text-align:left;font-weight:600;width:100%}
+.nav:hover{background:var(--bg)}.nav.active{background:rgba(79,70,229,.12);color:var(--brand)}
+.spacer{flex:1}
+main{padding:24px 28px;max-width:1200px;width:100%}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.top h2{margin:0;font-size:24px}.top small{color:var(--muted)}
+.user{display:flex;gap:10px;align-items:center}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;text-transform:uppercase}
+.grid{display:grid;gap:16px}.stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.stat b{font-size:26px;display:block}.stat span{color:var(--muted);font-size:13px}
+.devs{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.dev{display:flex;flex-direction:column;gap:10px;transition:.2s}.dev.on{border-color:var(--on)}
+.dh{display:flex;justify-content:space-between;align-items:center}
+.ico{font-size:26px}.dn{font-weight:700}.dr{font-size:12px;color:var(--muted)}
+.sw{position:relative;width:46px;height:26px;flex:none}.sw input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;background:var(--line);border-radius:26px;transition:.2s}
+.sw span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+span{background:var(--on)}.sw input:checked+span:before{transform:translateX(20px)}
+input[type=range]{width:100%;accent-color:var(--brand)}
+.sec{margin:22px 0 10px;font-size:16px}
+.cam{background:#000;border-radius:12px;overflow:hidden;position:relative;aspect-ratio:16/9}
+.cam video,.cam canvas{width:100%;height:100%;object-fit:cover;display:block}
+.rec{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);color:#fff;padding:3px 10px;border-radius:20px;font-size:12px}
+.rec:before{content:"● ";color:#ef4444}
+.ts{position:absolute;bottom:8px;right:10px;color:#fff;font:12px monospace;text-shadow:0 1px 2px #000}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>div{flex:1;min-width:130px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
+.scroll{overflow-x:auto}
+.log{max-height:360px;overflow:auto;font:13px ui-monospace,Menlo,monospace}.log div{padding:6px 0;border-bottom:1px solid var(--line)}.log em{color:var(--muted);font-style:normal}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;font-size:12.5px;margin:0}
+.arch{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.arch span{background:rgba(79,70,229,.12);color:var(--brand);padding:8px 12px;border-radius:10px;font-weight:600;font-size:13px}
+.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));right:20px;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;box-shadow:var(--shadow)}
+@media(max-width:820px){.login{grid-template-columns:1fr}.hero{padding:32px}.hero h1{font-size:30px}
+.app{grid-template-columns:1fr}aside{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;flex-direction:row;z-index:5;border-right:0;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+.logo,.spacer,#logout2{display:none}.nav{flex-direction:column;gap:2px;font-size:11px;padding:6px;justify-content:center;align-items:center}main{padding:18px 16px 96px}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section class="login" id="login">
+  <div class="hero">
+    <div class="logo" style="padding:0"><i>⌂</i> HomeHub</div>
+    <h1>Your whole home, one dashboard.</h1>
+    <p>Control lights, climate and locks, watch your cameras and schedule automations from anywhere.</p>
+    <ul><li>✓ Live switches and sensors</li><li>✓ Camera monitoring</li><li>✓ Time-based automation</li></ul>
+  </div>
+  <div class="lbox">
+    <div class="lcard">
+      <h2>Welcome back</h2><p class="sub">Sign in to manage your home</p>
+      <label for="u">Username</label>
+      <input class="inp" id="u" type="text" autocomplete="username" placeholder="Enter username" autocapitalize="none" spellcheck="false">
+      <label for="p">Password</label>
+      <div class="pw"><input class="inp" id="p" type="password" autocomplete="current-password" placeholder="Enter password"><button type="button" id="eye">Show</button></div>
+      <div class="err" id="err"></div>
+      <button class="btn full" id="go" type="button">Sign in</button>
+      <div class="hint">Demo accounts: <b>admin</b> / <b>admin123</b> &nbsp;·&nbsp; <b>guest</b> / <b>guest123</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- APP -->
+<div class="app hidden" id="app">
+  <aside>
+    <div class="logo"><i>⌂</i> HomeHub</div>
+    <button class="nav active" data-v="dash">🏠 <span>Dashboard</span></button>
+    <button class="nav" data-v="cam">📹 <span>Cameras</span></button>
+    <button class="nav" data-v="auto">⏱ <span>Automation</span></button>
+    <button class="nav" data-v="log">📜 <span>Activity</span></button>
+    <button class="nav" data-v="arch">🧩 <span>System</span></button>
+    <div class="spacer"></div>
+    <button class="nav" id="theme">🌓 <span>Theme</span></button>
+    <button class="nav" id="logout2">⎋ <span>Log out</span></button>
+  </aside>
+  <main>
+    <div class="top">
+      <div><h2 id="title">Dashboard</h2><small id="date"></small></div>
+      <div class="user"><div class="avatar" id="av"></div><div><b id="uname"></b><br><small id="role"></small></div><button class="btn ghost sm" id="logout">Log out</button></div>
+    </div>
+
+    <div id="v-dash">
+      <div class="grid stats" id="stats"></div>
+      <h3 class="sec" style="margin-top:0">Devices</h3>
+      <div class="grid devs" id="devs"></div>
+    </div>
+
+    <div id="v-cam" class="hidden">
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+        <div class="card"><div class="dh"><b>📹 Live camera (your device)</b><button class="btn sm" id="camBtn">Start camera</button></div><br>
+          <div class="cam"><video id="vid" autoplay muted playsinline class="hidden"></video><canvas id="sim" width="640" height="360"></canvas><div class="rec" id="recl">DEMO FEED</div><div class="ts" id="ts"></div></div>
+          <p class="sub" style="margin:10px 0 0">If camera access is blocked, a simulated front-door feed is shown.</p>
+          <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="snap">📸 Snapshot</button></div></div>
+        <div class="card"><b>Snapshots</b><div id="snaps" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr));margin-top:12px"></div><p class="sub" id="nosnap">No snapshots yet.</p></div>
+      </div>
+    </div>
+
+    <div id="v-auto" class="hidden">
+      <div class="card"><b>New schedule</b>
+        <div class="row" style="margin-top:12px">
+          <div><label>Device</label><select class="inp" id="sDev"></select></div>
+          <div><label>Action</label><select class="inp" id="sAct"><option value="1">Turn ON</option><option value="0">Turn OFF</option></select></div>
+          <div><label>Time</label><input class="inp" id="sTime" type="time" value="18:30"></div>
+          <button class="btn" id="sAdd" type="button">Add task</button>
+        </div></div>
+      <div class="card scroll" style="margin-top:16px"><table><thead><tr><th>Device</th><th>Action</th><th>Time</th><th>Enabled</th><th></th></tr></thead><tbody id="sBody"></tbody></table><p class="sub" id="noS" style="margin:10px 0 0">No tasks yet.</p></div>
+    </div>
+
+    <div id="v-log" class="hidden"><div class="card"><div class="dh"><b>Activity log</b><button class="btn ghost sm" id="clr">Clear</button></div><div class="log" id="log" style="margin-top:10px"></div></div></div>
+
+    <div id="v-arch" class="hidden">
+      <div class="card"><b>Architecture</b><div class="arch" style="margin-top:12px"><span>Browser UI</span>→<span>Flask REST API</span>→<span>MQTT broker (Mosquitto)</span>→<span>ESP32 / IoT devices</span></div>
+        <p class="sub">This page is the front end. State is kept in your browser (localStorage) as a stand-in for SQLite. To run it on a Raspberry Pi, use this Flask + MQTT + SQLite backend and point the fetch calls at it:</p>
+<pre>
+# app.py  —  pip install flask paho-mqtt
+import sqlite3
+from flask import Flask, request, jsonify
+import paho.mqtt.publish as mqtt
+
+app = Flask(__name__)
+db = lambda: sqlite3.connect("home.db")
+
+with db() as c:
+    c.execute("CREATE TABLE IF NOT EXISTS devices(id TEXT PRIMARY KEY, name TEXT, state INT)")
+    c.execute("CREATE TABLE IF NOT EXISTS log(ts TEXT DEFAULT CURRENT_TIMESTAMP, msg TEXT)")
+
+@app.get("/api/devices")
+def devices():
+    rows = db().execute("SELECT id,name,state FROM devices").fetchall()
+    return jsonify([dict(id=r[0], name=r[1], state=r[2]) for r in rows])
+
+@app.post("/api/devices/&lt;id&gt;")
+def toggle(id):
+    state = int(request.json["state"])
+    mqtt.single(f"home/{id}/set", "ON" if state else "OFF", hostname="localhost")
+    with db() as c:
+        c.execute("UPDATE devices SET state=? WHERE id=?", (state, id))
+        c.execute("INSERT INTO log(msg) VALUES(?)", (f"{id} -> {state}",))
+    return jsonify(ok=True)
+
+app.run(host="0.0.0.0", port=5000)
+</pre></div>
+    </div>
+  </main>
+</div>
+<div class="toast hidden" id="toast"></div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var USERS={admin:{p:"admin123",role:"Administrator"},guest:{p:"guest123",role:"Guest (view only)"}};
+var DEFAULT=[
+ {id:"living-light",n:"Living room light",r:"Living room",i:"💡",t:"dim",v:80,on:1},
+ {id:"bed-light",n:"Bedroom light",r:"Bedroom",i:"🛏️",t:"dim",v:60,on:0},
+ {id:"kitchen-light",n:"Kitchen light",r:"Kitchen",i:"🍳",t:"dim",v:100,on:0},
+ {id:"ac",n:"Air conditioner",r:"Living room",i:"❄️",t:"temp",v:24,on:1},
+ {id:"fan",n:"Ceiling fan",r:"Bedroom",i:"🌀",t:"sw",on:0},
+ {id:"door",n:"Front door lock",r:"Entrance",i:"🔒",t:"sw",on:1},
+ {id:"tv",n:"Television",r:"Living room",i:"📺",t:"sw",on:0},
+ {id:"heater",n:"Water heater",r:"Bathroom",i:"🚿",t:"sw",on:0}];
+var S={devs:null,tasks:[],log:[],snaps:[]};
+function load(){try{var x=JSON.parse(localStorage.getItem("homehub")||"null");if(x){S.devs=x.devs;S.tasks=x.tasks||[];S.log=x.log||[]}}catch(e){}if(!S.devs)S.devs=JSON.parse(JSON.stringify(DEFAULT))}
+function save(){try{localStorage.setItem("homehub",JSON.stringify({devs:S.devs,tasks:S.tasks,log:S.log}))}catch(e){}}
+function getUser(){try{return sessionStorage.getItem("hh_user")}catch(e){return window._hhu||null}}
+function setUser(u){try{if(u)sessionStorage.setItem("hh_user",u);else sessionStorage.removeItem("hh_user")}catch(e){}window._hhu=u}
+var me=null;
+function toast(m){var t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.add("hidden")},2200)}
+function addLog(m){S.log.unshift({t:new Date().toLocaleString(),m:m,u:me||"system"});S.log=S.log.slice(0,200);save();renderLog()}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+/* Login */
+function login(){
+  var u=$("u").value.trim().toLowerCase(),p=$("p").value;
+  if(!u||!p){$("err").textContent="Please enter both username and password.";return}
+  if(USERS[u]&&USERS[u].p===p){$("err").textContent="";setUser(u);enter(u)}
+  else{$("err").textContent="Incorrect username or password.";$("p").value="";$("p").focus()}
+}
+function enter(u){me=u;load();$("login").classList.add("hidden");$("app").classList.remove("hidden");
+  $("uname").textContent=u;$("role").textContent=USERS[u].role;$("av").textContent=u[0];
+  $("date").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
+  addLog("Signed in");renderAll();show("dash")}
+function logout(){addLog("Signed out");stopCam();setUser(null);me=null;$("app").classList.add("hidden");$("login").classList.remove("hidden");$("u").value="";$("p").value="";$("u").focus()}
+$("go").onclick=login;
+[$("u"),$("p")].forEach(function(e){e.addEventListener("keydown",function(ev){if(ev.key==="Enter")login()})});
+$("eye").onclick=function(){var p=$("p"),s=p.type==="password";p.type=s?"text":"password";this.textContent=s?"Hide":"Show"};
+$("logout").onclick=$("logout2").onclick=logout;
+
+/* Nav */
+var titles={dash:"Dashboard",cam:"Cameras",auto:"Automation",log:"Activity",arch:"System"};
+function show(v){["dash","cam","auto","log","arch"].forEach(function(k){$("v-"+k).classList.toggle("hidden",k!==v)});
+  document.querySelectorAll(".nav[data-v]").forEach(function(b){b.classList.toggle("active",b.dataset.v===v)});$("title").textContent=titles[v];if(v==="cam")startSim()}
+document.querySelectorAll(".nav[data-v]").forEach(function(b){b.onclick=function(){show(b.dataset.v)}});
+$("theme").onclick=function(){var r=document.documentElement,d=r.getAttribute("data-theme");
+  var dark=d?d==="dark":window.matchMedia("(prefers-color-scheme:dark)").matches;r.setAttribute("data-theme",dark?"light":"dark")};
+
+/* Devices */
+function canEdit(){if(me==="guest"){toast("Guest accounts are view-only");return false}return true}
+function setDev(id,patch,msg){if(!canEdit()){renderDevs();return}var d=S.devs.filter(function(x){return x.id===id})[0];Object.assign(d,patch);save();addLog(msg||d.n+" updated");renderDevs();renderStats()}
+function renderDevs(){var h="";S.devs.forEach(function(d){
+  h+='<div class="card dev '+(d.on?"on":"")+'"><div class="dh"><span class="ico">'+d.i+'</span><label class="sw"><input type="checkbox" data-id="'+d.id+'" '+(d.on?"checked":"")+'><span></span></label></div>'+
+  '<div><div class="dn">'+esc(d.n)+'</div><div class="dr">'+esc(d.r)+' · '+(d.on?(d.t==="sw"?(d.id==="door"?"Locked":"On"):d.t==="temp"?d.v+"°C":d.v+"%"):(d.id==="door"?"Unlocked":"Off"))+'</div></div>';
+  if(d.t==="dim")h+='<input type="range" min="5" max="100" value="'+d.v+'" data-s="'+d.id+'" '+(d.on?"":"disabled")+'>';
+  if(d.t==="temp")h+='<input type="range" min="16" max="30" value="'+d.v+'" data-s="'+d.id+'" '+(d.on?"":"disabled")+'>';
+  h+='</div>'});
+  $("devs").innerHTML=h;
+  $("devs").querySelectorAll("input[type=checkbox]").forEach(function(c){c.onchange=function(){var d=S.devs.filter(function(x){return x.id===c.dataset.id})[0];setDev(d.id,{on:c.checked?1:0},d.n+" turned "+(c.checked?"ON":"OFF")+" · mqtt home/"+d.id+"/set")}});
+  $("devs").querySelectorAll("input[type=range]").forEach(function(r){r.onchange=function(){var d=S.devs.filter(function(x){return x.id===r.dataset.s})[0];setDev(d.id,{v:+r.value},d.n+" set to "+r.value+(d.t==="temp"?"°C":"%"))}})}
+var sens={t:26.4,h:52,w:410};
+function renderStats(){var on=S.devs.filter(function(d){return d.on}).length;
+  $("stats").innerHTML=[["Devices on",on+" / "+S.devs.length],["Temperature",sens.t.toFixed(1)+"°C"],["Humidity",Math.round(sens.h)+"%"],["Power now",Math.round(sens.w+on*35)+" W"]].map(function(x){return'<div class="card stat"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join("")}
+setInterval(function(){if(!me)return;sens.t+=(Math.random()-.5)*.2;sens.h+=(Math.random()-.5);sens.w+=(Math.random()-.5)*12;renderStats()},3000);
+
+/* Automation */
+function renderAuto(){$("sDev").innerHTML=S.devs.map(function(d){return'<option value="'+d.id+'">'+esc(d.n)+'</option>'}).join("");
+  $("sBody").innerHTML=S.tasks.map(function(t,i){var d=S.devs.filter(function(x){return x.id===t.d})[0];
+   return'<tr><td>'+esc(d?d.n:t.d)+'</td><td>'+(t.a?"Turn ON":"Turn OFF")+'</td><td>'+t.time+'</td><td><label class="sw"><input type="checkbox" data-e="'+i+'" '+(t.e?"checked":"")+'><span></span></label></td><td><button class="btn ghost sm" data-x="'+i+'">Delete</button></td></tr>'}).join("");
+  $("noS").classList.toggle("hidden",S.tasks.length>0);
+  $("sBody").querySelectorAll("[data-e]").forEach(function(c){c.onchange=function(){if(!canEdit()){renderAuto();return}S.tasks[+c.dataset.e].e=c.checked;save()}});
+  $("sBody").querySelectorAll("[data-x]").forEach(function(b){b.onclick=function(){if(!canEdit())return;S.tasks.splice(+b.dataset.x,1);save();renderAuto();addLog("Schedule deleted")}})}
+$("sAdd").onclick=function(){if(!canEdit())return;if(!$("sTime").value){toast("Pick a time");return}
+  S.tasks.push({d:$("sDev").value,a:+$("sAct").value,time:$("sTime").value,e:true,last:""});save();renderAuto();addLog("Schedule added for "+$("sTime").value);toast("Task scheduled")};
+setInterval(function(){if(!me)return;var n=new Date(),hm=("0"+n.getHours()).slice(-2)+":"+("0"+n.getMinutes()).slice(-2),key=n.toDateString()+hm;
+  S.tasks.forEach(function(t){if(t.e&&t.time===hm&&t.last!==key){t.last=key;var d=S.devs.filter(function(x){return x.id===t.d})[0];if(d){d.on=t.a;save();addLog("Automation: "+d.n+" turned "+(t.a?"ON":"OFF"));renderDevs();renderStats();toast("Automation ran: "+d.n)}}})},5000);
+
+/* Log */
+function renderLog(){$("log").innerHTML=S.log.length?S.log.map(function(l){return'<div><em>'+esc(l.t)+'</em> · '+esc(l.u)+' · '+esc(l.m)+'</div>'}).join(""):'<div>No activity.</div>'}
+$("clr").onclick=function(){if(!canEdit())return;S.log=[];save();renderLog()};
+
+/* Camera */
+var stream=null,simT=null;
+function startSim(){if(simT||stream)return;var c=$("sim"),x=c.getContext("2d"),f=0;
+  simT=setInterval(function(){f++;var g=x.createLinearGradient(0,0,0,360);g.addColorStop(0,"#1f2a44");g.addColorStop(1,"#0d1424");x.fillStyle=g;x.fillRect(0,0,640,360);
+   x.fillStyle="#2b3555";x.fillRect(240,70,160,230);x.fillStyle="#3a466f";x.fillRect(250,80,140,210);x.fillStyle="#e5b94f";x.beginPath();x.arc(375,190,6,0,7);x.fill();
+   var px=(f*4)%800-80;x.fillStyle="rgba(120,200,255,.55)";x.beginPath();x.arc(px,250,16,0,7);x.fill();x.fillRect(px-14,266,28,60);
+   for(var i=0;i<350;i++){x.fillStyle="rgba(255,255,255,"+Math.random()*.08+")";x.fillRect(Math.random()*640,Math.random()*360,2,2)}},80)}
+setInterval(function(){$("ts").textContent=new Date().toLocaleString()},1000);
+function stopCam(){if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$("vid").classList.add("hidden");$("sim").classList.remove("hidden");$("recl").textContent="DEMO FEED";$("camBtn").textContent="Start camera";startSim()}
+$("camBtn").onclick=function(){if(stream){stopCam();return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast("Camera not available here – showing demo feed");return}
+  navigator.mediaDevices.getUserMedia({video:true}).then(function(s){stream=s;clearInterval(simT);simT=null;$("vid").srcObject=s;$("vid").classList.remove("hidden");$("sim").classList.add("hidden");$("recl").textContent="LIVE";$("camBtn").textContent="Stop camera";addLog("Camera started")})
+  .catch(function(){toast("Camera permission denied or blocked – showing demo feed")})};
+$("snap").onclick=function(){var c=document.createElement("canvas");c.width=640;c.height=360;var x=c.getContext("2d");
+  try{if(stream)x.drawImage($("vid"),0,0,640,360);else x.drawImage($("sim"),0,0,640,360);
+   x.fillStyle="#fff";x.font="14px monospace";x.fillText(new Date().toLocaleString(),12,346);
+   var im=new Image();im.src=c.toDataURL("image/jpeg",.7);im.style.cssText="width:100%;border-radius:8px";$("snaps").prepend(im);$("nosnap").classList.add("hidden");addLog("Snapshot captured");toast("Snapshot saved")}catch(e){toast("Snapshot failed")}};
+
+function renderAll(){renderDevs();renderStats();renderAuto();renderLog()}
+var cur=getUser();if(cur&&USERS[cur])enter(cur);
+})();
+</script>
+</body>
+</html>
